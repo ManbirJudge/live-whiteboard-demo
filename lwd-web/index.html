@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Live Whiteboard Demo</title>
+        <link rel="stylesheet" href="style.css">
+        <script src="engine.js"></script>
+        <script src="renderer.js"></script>
+    </head>
+    <body>
+        <nav class="controls-container">
+            <button data-tool="select">Select</button>
+            <button data-tool="line">Line</button>
+            <button data-tool="rect">Rectangle</button>
+            <button data-tool="ellipse" class="active">Ellipse</button>
+            <button data-tool="stroke">Stroke</button>
+            <button data-tool="eraser">Erase</button>
+        </nav>
+        <canvas id="canvas"></canvas>
+        <script src="script.js"></script>
+    </body>
+</html>
