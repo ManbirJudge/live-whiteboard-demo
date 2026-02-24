@@ -3,6 +3,7 @@
     padding: 0;
     box-sizing: border-box;
     user-select: none;
+    font-family: sans-serif;
 }
 
 html, body {
@@ -27,29 +28,40 @@ canvas {
     background-color: white;
 }
 
-.controls-container {
+nav {
     position: fixed;
-    top: 0.5rem;
-    left: 50%;
-    transform: translate(-50%);
-    z-index: 2;
-
     background-color: white;
     padding: 0.25rem;
     border-radius: 1rem;
     box-shadow: 0 4px 5px rgba(0, 0, 0, 0.2);
     gap: 0.25rem;
-
+    z-index: 2;
     display: flex;
+    background-color: #2b2a2a;
+    color: 
 }
 
-button, input, select {
+.controls-container {
+    top: 0.5rem;
+    left: 50%;
+    transform: translate(-50%);
+}
+
+.links-container {
+    top: 0.5rem;
+    right: 0.5rem;
+}
+
+button, input, select, a {
+    color: #edebeb;
+    text-decoration: none;
+    font-size: 0.9em;
     border-radius: 1rem;
     border: 0;
     padding: 0.25rem 0.5rem;
     cursor: pointer;
     transition: transform 0.05s ease-in-out;
-    background-color: #eee;
+    background-color: #3b3a3a;
 }
 
 button:hover {
@@ -57,6 +69,10 @@ button:hover {
 }
 
 button.active {
-    background-color: skyblue;
+    background-color: #2f2e6b;
     color: white;
+}
+
+a:hover {
+    text-decoration: underline;
 }

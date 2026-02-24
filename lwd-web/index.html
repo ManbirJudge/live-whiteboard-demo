@@ -4,8 +4,8 @@
         <title>Live Whiteboard Demo</title>
         <link rel="stylesheet" href="style.css">
         <script>
-            const LASER_LIFETIME = 5000;  // in ms
-            const LASER_FADE_START = 4000;
+            const LASER_LIFETIME = 2000;  // in ms
+            const LASER_FADE_START = LASER_LIFETIME - 1000;
         </script>
         <script src="engine.js"></script>
         <script src="renderer.js"></script>
@@ -26,6 +26,9 @@
                 <option value="dashed">Dashed</option>
                 <option value="dotted">Dotted</option>
             </select>
+        </nav>
+        <nav class="links-container">
+            <a href="https://github.com/ManbirJudge/live-whiteboard-demo" target="_blank">GitHub</a>
         </nav>
         <canvas id="canvas"></canvas>
         <script src="script.js"></script>

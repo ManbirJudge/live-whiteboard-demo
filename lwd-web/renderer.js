@@ -8,7 +8,7 @@ class Renderer {
 
     render(engine) {
         const ctx = this.ctx;
-        const { objects, activeObj, viewport, selectedObjIdx, laser } = engine.model;
+        const { objects, activeObj, viewport, selectedObjIdx, lasers } = engine.model;
 
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -31,8 +31,8 @@ class Renderer {
         if (selectedObjIdx >= 0)
             this.drawBoundingBox(objects[selectedObjIdx].boundingBox);
 
-        if (laser.isActive)
-            this.drawLaser(laser.points);
+       for (const laser of lasers) 
+            this.drawLaser(laser);
     }
 
     drawObj(obj) {
@@ -112,16 +112,22 @@ class Renderer {
         ctx.strokeStyle = "red";
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
+        ctx.shadowColor = "red";
+        ctx.shadowBlur = 8;
+
+        const ageOfYoungestPt = performance.now() - laserPoints.at(-1).ts;
+        const fadeDur = ageOfYoungestPt - LASER_FADE_START;
+        const shouldFade = fadeDur > 0;
+        ctx.globalAlpha = Math.exp((-4 * (fadeDur / (LASER_LIFETIME - LASER_FADE_START))) * shouldFade);
 
         ctx.beginPath();
         ctx.moveTo(laserPoints[0].x, laserPoints[0].y);
-
         laserPoints.slice(1).forEach(pt => {
-            ctx.globalAlpha = Math.exp(-4 * ((performance.now() - pt.ts) / LASER_LIFETIME));
             ctx.lineTo(pt.x, pt.y);
         });
-
         ctx.stroke();
+
         ctx.globalAlpha = 1;
+        ctx.shadowColor = "transparent";
     }
 }

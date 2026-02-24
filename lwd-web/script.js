@@ -101,7 +101,10 @@ canvas.addEventListener("pointermove", evt => {
     pointerMoved = true;
     
     if (isCtrlDown && wasCtrlDownBeforePointer) {
-        engine.moveSelectedObj({ dx: evt.movementX, dy: evt.movementY });
+        engine.moveSelectedObj({ 
+            dx: evt.movementX / engine.model.viewport.scale, 
+            dy: evt.movementY / engine.model.viewport.scale
+        });
     } else {
         switch (curTool) {
             case "select":

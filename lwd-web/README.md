@@ -2,8 +2,7 @@
 ## TODOs
 - ~~Basic shapes~~
 - ~~Free-hand stroke~~
-  - Smoothing and optimization
-  - Maybe: Curve-fitting instead of above
+  - Maybe: Curve-fitting
 - ~~Infintie canvas + zooming and panning~~
 - ~~Styles~~
 - Moving, resizing, scaling and rotating objects after selection.
@@ -14,7 +13,7 @@
   - Step 4 - Bounding box calculation
 - Object eraser
 - Vector eraser
-- Object selection and post-creation modificaiton
-- Laser
+- ~~Laser~~
+  - Smoothing (just like stroke)
 - Text
 - Highlighter

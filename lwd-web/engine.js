@@ -1,3 +1,60 @@
+function Point(x, y) {
+    return { x, y }
+}
+
+function perpDist(pt, p1, p2) {
+    const area = Math.abs((p2.x - pt.x) * (p1.y - pt.y) - (p2.y - pt.y) * (p1.x - pt.x));  // cross product
+    const len = Math.sqrt((p2.x - p1.x) ** 2 + (p2.y - p1.y) ** 2);
+    return area / len;
+}
+
+function chaikinSmooth(points, nIter) {
+    if (nIter === 0) return points;
+
+    const smoothed = [points[0]];
+    for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i];
+        const p1 = points[i + 1];
+
+        smoothed.push({
+            x: 0.75 * p0.x + 0.25 * p1.x,
+            y: 0.75 * p0.y + 0.25 * p1.y
+        });
+        smoothed.push({
+            x: 0.25 * p0.x + 0.75 * p1.x,
+            y: 0.25 * p0.y + 0.75 * p1.y
+        });
+    }
+    smoothed.push(points.at(-1));
+
+    return chaikinSmooth(smoothed, nIter - 1);
+}
+
+function douglasPeucker(points, epsilon) {
+    const end = points.length;
+    let dMax = 0;
+    let idx = 0;
+
+    for (let i = 1; i < end - 1; i++) {
+        const d = perpDist(points[i], points[0], points[end - 1]);
+        if (d > dMax) {
+            idx = i;
+            dMax = d;
+        }
+    }
+    
+    if (dMax > epsilon) {
+        const res1 = douglasPeucker(points.slice(0, idx + 1), epsilon);
+        const res2 = douglasPeucker(points.slice(idx), epsilon);
+        return [
+            ...res1.slice(0, res1.length - 1),
+            ...res2
+        ];
+    } else {
+        return [points[0], points[end - 1]];
+    }
+}
+
 class Engine {
     constructor() {
         this.model = {
@@ -8,19 +65,17 @@ class Engine {
                 scale: 1
             },
             selectedObjIdx: -1,
-            laser: {
-                points: [],
-                isActive: false
-            }
+            lasers: []
         };
     }
     
     update(now) {
-        if (this.model.laser.isActive) {
-            const firstAlivePtIdx = this.model.laser.points.findIndex(pt => (performance.now() - pt.ts) < LASER_LIFETIME);
-            this.model.laser.points = firstAlivePtIdx === -1 ? [] : this.model.laser.points.slice(firstAlivePtIdx);
-            if (this.model.laser.points.length === 0) this.model.laser.isActive = false;
-        }
+        this.model.lasers = this.model.lasers.reduce((acc, laser) => {
+            const firstAlivePtIdx = laser.findIndex(pt => (now - pt.ts) < LASER_LIFETIME);
+            if (firstAlivePtIdx !== -1)
+                acc.push(laser.slice(firstAlivePtIdx));
+            return acc;
+        }, []);
     }
 
     // ---
@@ -54,6 +109,7 @@ class Engine {
             }
             case "stroke": {
                 this.model.activeObj.data.points = [{ x, y }];
+                this.model.activeObj.tmpData.points = [{ x, y }];
                 break;
             }
         }
@@ -83,7 +139,11 @@ class Engine {
                     break;
                 }
                 case "stroke": {
-                    this.model.activeObj.data.points.push({ x, y });
+                    tmpData.points.push({ x, y });
+                    
+                    let oldPts = this.model.activeObj.tmpData.points;
+                    this.model.activeObj.data.points = douglasPeucker(chaikinSmooth(oldPts, 4), 0.75);
+                    
                     break;
                 }
             }
@@ -92,8 +152,6 @@ class Engine {
 
     finishObj() {
         if (this.model.activeObj) {
-            delete this.model.activeObj.tmpData;
-
             const activeObjData = this.model.activeObj.data;
             switch (this.model.activeObj.type) {
                 case "line": {
@@ -119,6 +177,9 @@ class Engine {
                     break;
                 }
                 case "stroke": {
+                    let oldPts = this.model.activeObj.tmpData.points;
+                    this.model.activeObj.data.points = douglasPeucker(chaikinSmooth(oldPts, 4), 0.75);
+
                     this.model.activeObj.boundingBox = this.model.activeObj.data.points.reduce((acc, point) => ({
                         x1: Math.min(acc.x1, point.x),
                         x2: Math.max(acc.x2, point.x),
@@ -131,6 +192,7 @@ class Engine {
                 }
             }
 
+            delete this.model.activeObj.tmpData;
             this.model.objects.push(this.model.activeObj);
             this.model.activeObj = null;
         }
@@ -247,12 +309,11 @@ class Engine {
 
     // ---
     startLaser(x, y) {
-        this.model.laser.points.push({ x, y, ts: performance.now() });
-        this.model.laser.isActive = true;
+        this.model.lasers.push([{ x, y, ts: performance.now() }]);
     }
 
     moveLaser(x, y) {
-        if (!this.model.laser.isActive) return;
-        this.model.laser.points.push({ x, y, ts: performance.now() });
+        if (this.model.lasers.length == 0) return;
+        this.model.lasers.at(-1).push({ x, y, ts: performance.now() });
     }
 }
