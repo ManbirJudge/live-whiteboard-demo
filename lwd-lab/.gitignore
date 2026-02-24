@@ -1,0 +1,5 @@
+venv/
+assets/
+strokes/
+*.png
+__pycache__/
