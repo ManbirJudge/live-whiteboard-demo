@@ -20,8 +20,8 @@ canvas {
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
+    width: 100vw;
+    height: 100vh;
     display: block;
     z-index: 1;
     background-color: white;
@@ -43,12 +43,12 @@ canvas {
     display: flex;
 }
 
-button {
+button, input, select {
     border-radius: 1rem;
     border: 0;
     padding: 0.25rem 0.5rem;
     cursor: pointer;
-    transition: transform 0.1s ease-in-out;
+    transition: transform 0.05s ease-in-out;
     background-color: #eee;
 }
 
@@ -58,4 +58,5 @@ button:hover {
 
 button.active {
     background-color: skyblue;
+    color: white;
 }

@@ -3,6 +3,10 @@
     <head>
         <title>Live Whiteboard Demo</title>
         <link rel="stylesheet" href="style.css">
+        <script>
+            const LASER_LIFETIME = 5000;  // in ms
+            const LASER_FADE_START = 4000;
+        </script>
         <script src="engine.js"></script>
         <script src="renderer.js"></script>
     </head>
@@ -11,9 +15,17 @@
             <button data-tool="select">Select</button>
             <button data-tool="line">Line</button>
             <button data-tool="rect">Rectangle</button>
-            <button data-tool="ellipse" class="active">Ellipse</button>
+            <button data-tool="ellipse">Ellipse</button>
             <button data-tool="stroke">Stroke</button>
             <button data-tool="eraser">Erase</button>
+            <button data-tool="laser" class="active">Laser</button>
+            <input id="stroke-width-in" type="number" value="2" min="1" max="12">
+            <input id="stroke-color-in" type="color" value="#000000">
+            <select id="stroke-type-select" value="solid">
+                <option value="solid">Solid</option>
+                <option value="dashed">Dashed</option>
+                <option value="dotted">Dotted</option>
+            </select>
         </nav>
         <canvas id="canvas"></canvas>
         <script src="script.js"></script>

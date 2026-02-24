@@ -1,6 +1,4 @@
 class Engine {
-    cursorPos = [0, 0];
-
     constructor() {
         this.model = {
             objects: [],
@@ -8,22 +6,52 @@ class Engine {
             viewport: {
                 offset: { x: 0, y: 0 },
                 scale: 1
+            },
+            selectedObjIdx: -1,
+            laser: {
+                points: [],
+                isActive: false
             }
         };
     }
+    
+    update(now) {
+        if (this.model.laser.isActive) {
+            const firstAlivePtIdx = this.model.laser.points.findIndex(pt => (performance.now() - pt.ts) < LASER_LIFETIME);
+            this.model.laser.points = firstAlivePtIdx === -1 ? [] : this.model.laser.points.slice(firstAlivePtIdx);
+            if (this.model.laser.points.length === 0) this.model.laser.isActive = false;
+        }
+    }
 
-    startObj(type, x, y) {
+    // ---
+    startObj(type, x, y, style) {
         this.model.activeObj = { 
-            type: type,
-            tmpData: {
-                x1: x,
-                y1: y,
-                x2: x,
-                y2: y
-            },
-            data: {}
+            type,
+            tmpData: { x1: x, y1: y },
+            data: {},
+            style
         };
+
         switch (type) {
+            case "line": {
+                this.model.activeObj.data = {
+                    x1: x, y1: y,
+                    x2: x, y2: y
+                };
+                break;
+            }
+            case "rect": {
+                this.model.activeObj.data = { x, y };
+                break;
+            }
+            case "ellipse": {
+                this.model.activeObj.data = {
+                    center: { x, y },
+                    rX: 0,
+                    rY: 0
+                };
+                break;
+            }
             case "stroke": {
                 this.model.activeObj.data.points = [{ x, y }];
                 break;
@@ -33,60 +61,96 @@ class Engine {
 
     updateObj(x, y) {
         if (this.model.activeObj) {
-            this.model.activeObj.tmpData.x2 = x;
-            this.model.activeObj.tmpData.y2 = y;
-        }
-    }
-
-    finishObj() {
-        if (this.model.activeObj) {
-            delete this.model.activeObj.tmpData;
-            this.model.objects.push(this.model.activeObj);
-            this.model.activeObj = null;
-        }
-    }
-
-    processActiveObj() {
-        if (this.model.activeObj) {
             const tmpData = this.model.activeObj.tmpData;
 
             switch (this.model.activeObj.type) {
                 case "line": {
-                    this.model.activeObj.data = tmpData;
+                    this.model.activeObj.data.x2 = x;
+                    this.model.activeObj.data.y2 = y;
                     break;
                 }
                 case "rect": {
-                    this.model.activeObj.data = {
-                        x: tmpData.x1,
-                        y: tmpData.y1,
-                        w: tmpData.x2 - tmpData.x1,
-                        h: tmpData.y2 - tmpData.y1,
-                    };
+                    this.model.activeObj.data.w = x - tmpData.x1;
+                    this.model.activeObj.data.h = y - tmpData.y1;
                     break;
                 }
                 case "ellipse": {
                     this.model.activeObj.data = {
-                        center: { x: (tmpData.x1 + tmpData.x2) / 2, y: (tmpData.y1 + tmpData.y2) / 2},
-                        rX: Math.abs(tmpData.x2 - tmpData.x1) / 2,
-                        rY: Math.abs(tmpData.y2 - tmpData.y1) / 2
+                        center: { x: (tmpData.x1 + x) / 2, y: (tmpData.y1 + y) / 2},
+                        rX: Math.abs(tmpData.x1 - x) / 2,
+                        rY: Math.abs(tmpData.y1 - y) / 2
                     };
                     break;
                 }
                 case "stroke": {
-                    this.model.activeObj.data.points.push({
-                        x: tmpData.x2, 
-                        y: tmpData.y2
-                    });
+                    this.model.activeObj.data.points.push({ x, y });
                     break;
                 }
             }
         }
     }
 
-    update() {
-        this.processActiveObj();
+    finishObj() {
+        if (this.model.activeObj) {
+            delete this.model.activeObj.tmpData;
+
+            const activeObjData = this.model.activeObj.data;
+            switch (this.model.activeObj.type) {
+                case "line": {
+                    this.model.activeObj.boundingBox = activeObjData;
+                    break;
+                }
+                case "rect": {
+                    this.model.activeObj.boundingBox = {
+                        x1: activeObjData.x,
+                        y1: activeObjData.y,
+                        x2: activeObjData.x + activeObjData.w,
+                        y2: activeObjData.y + activeObjData.h
+                    }
+                    break;
+                }
+                case "ellipse": {
+                    this.model.activeObj.boundingBox = {
+                        x1: activeObjData.center.x - activeObjData.rX,
+                        y1: activeObjData.center.y - activeObjData.rY,
+                        x2: activeObjData.center.x + activeObjData.rX,
+                        y2: activeObjData.center.y + activeObjData.rY,
+                    }
+                    break;
+                }
+                case "stroke": {
+                    this.model.activeObj.boundingBox = this.model.activeObj.data.points.reduce((acc, point) => ({
+                        x1: Math.min(acc.x1, point.x),
+                        x2: Math.max(acc.x2, point.x),
+                        y1: Math.min(acc.y1, point.y),
+                        y2: Math.max(acc.y2, point.y)
+                    }), { 
+                        x1: Infinity, x2: -Infinity, 
+                        y1: Infinity, y2: -Infinity 
+                    });
+                }
+            }
+
+            this.model.objects.push(this.model.activeObj);
+            this.model.activeObj = null;
+        }
     }
 
+    // ---
+    moveViewport({ dx, dy }) {
+        this.model.viewport.offset.x += dx;
+        this.model.viewport.offset.y += dy;
+    }
+
+    setViewportOffset(off) {
+        this.model.viewport.offset = off;
+    }
+
+    scaleViewport(scaleFactor) {
+        this.model.viewport.scale *= scaleFactor;
+    }
+    
+    // ---
     screenToWorld({ x, y }) {
         const s = this.model.viewport.scale;
         const off = this.model.viewport.offset;
@@ -103,5 +167,92 @@ class Engine {
             x: x * s + off.x,
             y: y * s + off.y 
         }
+    }
+        
+    // ---
+    select({ x, y }) {
+        const nothingSelected = this.model.objects.every((obj, i) => {
+            const bb = obj.boundingBox;
+            if ((bb.x1 <= x && x <= bb.x2) && (bb.y1 <= y && y <= bb.y2)) {
+                this.model.selectedObjIdx = i;
+                return false;
+            }
+            return true;
+        });
+
+        if (nothingSelected) this.deselect();
+    }
+
+    deselect() {
+        this.model.selectedObjIdx = -1;
+    }
+
+    isObjSelected() {
+        return this.model.selectedObjIdx != -1;
+    }
+
+    updateSelectedObjStyle(newPartialStyle) {
+        if (!this.isObjSelected()) return;
+        
+        const oldStyle = this.model.objects[this.model.selectedObjIdx].style;
+        this.model.objects[this.model.selectedObjIdx].style = {
+            ...oldStyle,
+            ...newPartialStyle
+        }
+    }
+
+    moveSelectedObj({ dx, dy }) {
+        if (!this.isObjSelected()) return;
+
+        const oldData = this.model.objects[this.model.selectedObjIdx].data;
+        const oldBb = this.model.objects[this.model.selectedObjIdx].boundingBox;
+
+        switch (this.model.objects[this.model.selectedObjIdx].type) {
+            case "line":
+                this.model.objects[this.model.selectedObjIdx].data = {
+                    x1: oldData.x1 + dx,
+                    y1: oldData.y1 + dy,
+                    x2: oldData.x2 + dx,
+                    y2: oldData.y2 + dy
+                };
+                break;
+            case "rect":
+                this.model.objects[this.model.selectedObjIdx].data = {
+                    ...oldData,
+                    x: oldData.x + dx,
+                    y: oldData.y + dy
+                };
+                break;
+            case "ellipse":
+                this.model.objects[this.model.selectedObjIdx].data = {
+                    ...oldData,
+                    center: {
+                        x: oldData.center.x + dx,
+                        y: oldData.center.y + dy
+                    }
+                };
+                break;
+            case "stroke":
+                this.model.objects[this.model.selectedObjIdx].data.points = oldData.points.map(p => { return { x: p.x + dx, y: p.y + dy }; });
+                break;
+        }
+
+        this.model.objects[this.model.selectedObjIdx].boundingBox = {
+            x1: oldBb.x1 + dx,
+            y1: oldBb.y1 + dy,
+            x2: oldBb.x2 + dx,
+            y2: oldBb.y2 + dy
+        }
+    }
+
+    // ---
+    startLaser(x, y) {
+        this.model.laser.points.push({ x, y, ts: performance.now() });
+        this.model.laser.isActive = true;
+    }
+
+    moveLaser(x, y) {
+        if (!this.model.laser.isActive) return;
+        this.model.laser.points.push({ x, y, ts: performance.now() });
     }
 }
